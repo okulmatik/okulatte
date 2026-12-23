@@ -189,6 +189,10 @@
         .dm-egg-garden { background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #dcfce7 100%); }
         .dm-egg-card { background: rgba(255,255,255,0.78); border: 4px solid #fff; border-radius: 1.75rem; box-shadow: 0 8px 20px rgba(15,23,42,0.10); position: relative; cursor: pointer; transition: transform .2s; padding: 10px 8px 12px; display:flex; flex-direction:column; align-items:center; overflow:hidden; }
         .dm-egg-card:hover { transform: translateY(-4px) scale(1.03); }
+        .dm-koy-bub { position:absolute; top:5px; left:50%; transform:translateX(-50%) translateY(-4px); z-index:6; width:max-content; max-width:92%; padding:5px 10px; border-radius:14px; font-size:.74rem; font-weight:900; line-height:1.2; text-align:center; background:#fff; border:2px solid; box-shadow:0 3px 8px rgba(0,0,0,.18); opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; }
+        .dm-koy-bub::after { content:""; position:absolute; left:50%; bottom:-6px; width:10px; height:10px; background:#fff; border:2px solid; border-top:0; border-left:0; transform:translateX(-50%) rotate(45deg); }
+        .dm-koy-bub.ok { color:#15803d; border-color:#15803d; } .dm-koy-bub.warn { color:#b45309; border-color:#d97706; } .dm-koy-bub.bad { color:#b91c1c; border-color:#dc2626; }
+        .dm-egg-card:hover .dm-koy-bub { opacity:1; transform:translateX(-50%) translateY(0); }
         .dm-egg-svg { width: 100%; max-width: 110px; height: auto; overflow: visible; animation: dmEggFloat 3s ease-in-out infinite; transform-origin: 50% 100%; }
         .dm-egg-card:nth-child(2n) .dm-egg-svg { animation-delay: -1s; }
         .dm-egg-card:nth-child(3n) .dm-egg-svg { animation-delay: -2s; }
@@ -282,7 +286,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithCustomToken, signInAnonymously, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
 
         // =========================================================================
@@ -323,7 +327,7 @@
         window.fb = {
             auth, db, appId, isSandbox,
             createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification,
-            doc, getDoc, setDoc, onSnapshot
+            doc, getDoc, setDoc, deleteDoc, onSnapshot
         };
     </script>
 </head>
@@ -1725,6 +1729,13 @@
         };
 
 
+        // Öğretmen ekranında: fare yumurtanın üzerine gelince çit durumuna göre konuşma balonu (kartın içinde kalır)
+        const DmKoyBubble = ({ cit }) => {
+            const kirik = cit.filter(h => h < 10).length;
+            const tur = kirik === 0 ? 'ok' : kirik === 1 ? 'warn' : 'bad';
+            const yazi = kirik === 0 ? 'Harika gidiyorsun!' : kirik === 1 ? 'Çit kırıldı, yardım et!' : 'Kurt gelir, koru beni!';
+            return <span className={`dm-koy-bub ${tur}`}>{yazi}</span>;
+        };
         const DM_CREATURES = [
             { key: 'turtle', name: 'Efsane Kaplumbağa' }, { key: 'panda', name: 'Efsane Panda' },
             { key: 'bunny', name: 'Efsane Tavşan' },     { key: 'dog', name: 'Efsane Köpek' },
@@ -1961,7 +1972,7 @@
                     S.wait -= dt;
                     if (S.mode === 'dig') { S.dustT -= dt; if (S.dustT <= 0) { S.dustT = 0.25; puff(); } }
                     if (S.wait <= 0) {
-                        if (S.mode === 'dig') { talk('hmpf… neyse', 1300); pickTarget(); }
+                        if (S.mode === 'dig') { talk('hmpf… neyse', 1300); try { if (window.koyKurtVurdu && S.card) window.koyKurtVurdu(S.card.dataset.sid); } catch (e) {} pickTarget(); }
                         else if (S.mode === 'sniff' && S.digNext) { S.digNext = false; startDig(false); }
                         else if (S.mode === 'sniff' && now > S.nextGrowl) startGrowl(now);
                         else pickTarget();
@@ -2127,6 +2138,27 @@
             const wolfStopHard = () => { if (wolfCtl.current) { wolfCtl.current.stop(); wolfCtl.current = null; } setWolfState('off'); };
             useEffect(() => { if (activeModal !== 'eggs' && wolfCtl.current) wolfStopHard(); }, [activeModal]);
             useEffect(() => () => { if (wolfCtl.current) wolfCtl.current.stop(); }, []);
+            const [, setKoyTick] = useState(0);
+            useEffect(() => { const f = () => setKoyTick(x => x + 1); window.addEventListener('koycit', f); return () => window.removeEventListener('koycit', f); }, []);
+            // Yumurta Köyü: öğrenci verisini köy sayfasına aktarmak için
+            useEffect(() => {
+                window.__koyStudents = students;
+                window.__koyOgrenci = (st) => {
+                    const now = new Date(), g = now.getDay(), hs = (g === 0 || g === 6), gun = hs ? 0 : g;
+                    const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((g + 6) % 7));
+                    const pad = n => String(n).padStart(2, '0'), hid = mon.getFullYear() + '-' + pad(mon.getMonth() + 1) + '-' + pad(mon.getDate());
+                    const last = (st.legends || []).slice(-1)[0];
+                    return {
+                        ad: st.name, hs, haftaId: hid,
+                        hafta: Math.max(0, Math.round(dmCalculateProportionalScore(st).proportional || 0)),
+                        bugunKazanilan: hs ? 5 : Math.max(0, (st.daily && st.daily[gun]) || 0),   // hafta sonu: cumartesi 5, pazar 5 puan
+                        efsaneler: (st.legends || []).map(l => l.kind),
+                        sonKarakter: (last && last.date >= mon.getTime()) ? last.kind : '',        // bu hafta çıkan efsane
+                        olumsuz: gun ? ((st.dailyBehaviors && st.dailyBehaviors[gun]) || []).filter(id => DM_BEHAVIORS.neg.some(b => b.id === id)).length : 0
+                    };
+                };
+                if (window.koySync) window.koySync();
+            }, [students]);
             const showToast = (m) => { setToastMsg(m); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastMsg(null), 5000); };
 
             const [, setEggTick] = useState(0);
@@ -3001,6 +3033,7 @@
                                         <p className="text-sky-800 font-bold text-[11px] md:text-sm">Güzel davranışlar yumurtanı büyütür! Cuma 14.10'dan sonra herkes yumurtasını açar: mor yumurta efsane hayvan, diğerleri sürpriz mesaj kazanır 💌</p>
                                     </div>
                                     <div className="flex gap-2 shrink-0">
+                                        <button onClick={() => window.koyAc && window.koyAc()} className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 md:px-5 md:py-2.5 rounded-2xl font-black shadow-lg active:scale-95 text-sm md:text-base">🏡 Köy Kodları</button>
                                         <button onClick={() => setShowLegends(true)} className="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 md:px-5 md:py-2.5 rounded-2xl font-black shadow-lg active:scale-95 text-sm md:text-base">🏆 Efsane Hayvanlar ({totalLegends})</button>
                                         <button id="dm-wolf-btn" onClick={wolfState === 'off' ? wolfStartNow : wolfCall} disabled={wolfState === 'back'} className={`text-white px-3 py-2 md:px-5 md:py-2.5 rounded-2xl font-black shadow-lg active:scale-95 text-sm md:text-base disabled:opacity-60 ${wolfState === 'roam' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-700 hover:bg-slate-800'}`}>{wolfState === 'off' ? '🐺 Kurt' : wolfState === 'roam' ? '📣 Gel' : '🐺 Geliyor…'}</button>
                                         <button onClick={() => { setShowLegends(false); setActiveModal(null); }} className="bg-red-500 hover:bg-red-600 text-white px-3 py-2 md:px-4 md:py-2.5 rounded-2xl font-black shadow-lg active:scale-95 flex items-center gap-1"><Icons.X size={18}/> <span className="hidden sm:inline">Kapat</span></button>
@@ -3019,7 +3052,7 @@
                                             const lastKind = hatched && !isSupport ? (st.legends || []).slice(-1)[0]?.kind : null;
                                             const legCount = (st.legends || []).length;
                                             return (
-                                                <div key={st.id} data-score={score}
+                                                <div key={st.id} data-score={score} data-sid={st.id}
                                                     onPointerDown={canHatch ? () => startHold(st.id) : undefined}
                                                     onPointerUp={canHatch ? stopHold : undefined}
                                                     onPointerLeave={canHatch ? stopHold : undefined}
@@ -3034,6 +3067,7 @@
                                                     <div className="dm-egg-fit">
                                                         {hatched && !isSupport ? <DmCreature kind={lastKind} uid={`g${st.id}`} /> : <DmEgg stage={stage} uid={`s${st.id}`} />}
                                                     </div>
+                                                    {window.__koyCit && window.__koyCit[st.id] && <DmKoyBubble cit={window.__koyCit[st.id]} />}
                                                     <div className="dm-egg-name">{st.name}</div>
                                                     <div className="dm-egg-sub">
                                                         {canHatch ? <span className={stage === 7 ? 'text-purple-700 animate-pulse' : 'text-amber-700 animate-pulse'}>👆 Basılı tut!</span>
@@ -4018,6 +4052,191 @@
 
         const root = ReactDOM.createRoot(document.getElementById('root'));
         root.render(<MainApp />);
+    </script>
+    <script type="module">
+// ===== YUMURTA KÖYÜ: ÖĞRETMEN TARAFI (kod üretme, senkron, kurt hasarı) =====
+const F = window.fb;
+const KURT_MIN_CAN = 1;          // kurt bir çiti en fazla bu cana kadar düşürür (0 yaparsan çit tamamen kırılabilir)
+const KURT_HASAR = [3, 6];       // bir vuruşta çit başına can kaybı (en az, en çok)
+const KURT_PARCA = 2;            // bir vuruşta kaç çit hasar alır
+let AYAR = null, syncT = null, lastSent = {}, negCache = {}, izlenen = {};
+window.__koyCit = window.__koyCit || {};
+const COZ = 2;   // bir olumsuz davranış = bir çitten bu kadar can gider; ÇİT'e bir basış da bu kadar can onarır
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gunId = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const cfgRef = () => F.doc(F.db, 'artifacts', F.appId, 'users', F.auth.currentUser.uid, 'koyKodlari', 'ayar');
+const stuRef = (s, k) => F.doc(F.db, 'koy_siniflar', s, 'ogrenciler', k);
+async function ayar() {
+    if (AYAR) return AYAR;
+    const s = await F.getDoc(cfgRef());
+    AYAR = s.exists() ? s.data() : { sinif: '', kodlar: {}, gunId: '' };
+    AYAR.kodlar = AYAR.kodlar || {};
+    return AYAR;
+}
+const ayarKaydet = () => F.setDoc(cfgRef(), AYAR);
+function veri(st, hepsi) {
+    const o = window.__koyOgrenci(st);
+    const d = { ad: o.ad, bugunKazanilan: o.bugunKazanilan, efsaneler: o.efsaneler, sonKarakter: o.sonKarakter, haftaId: o.haftaId, gunId: gunId() };
+    if (hepsi || !o.hs) d.hafta = o.hafta;   // hafta sonu: Cuma'daki son puan korunur, üzerine yazılmaz
+    return d;
+}
+function yeniKod() {
+    const kullanilan = new Set(Object.values(AYAR.kodlar));
+    let k; do { k = String(rnd(100000, 999999)); } while (kullanilan.has(k));
+    return k;
+}
+function yeniSinifKodu() {
+    const h = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint8Array(8); crypto.getRandomValues(a);
+    return Array.from(a, x => h[x % h.length]).join('');
+}
+const link = () => location.origin + '/koy/?s=' + AYAR.sinif;
+const glink = () => location.origin + '/gunluk/?s=' + AYAR.sinif;
+async function ilkYaz(st) {   // yeni öğrenci belgesi
+    const k = AYAR.kodlar[st.id]; if (!k || !AYAR.sinif) return;
+    await F.setDoc(stuRef(AYAR.sinif, k), { ...veri(st, true), harcanan: 0, yem: 0, su: 0, olumsuz: 0, v: 2, cit: [10, 10, 10, 10, 10] });
+    izle(st);
+}
+function izle(st) {   // öğretmen ekranında çitleri canlı göstermek için
+    const k = AYAR.kodlar[st.id]; if (!AYAR.sinif || !k || izlenen[st.id] === k) return;
+    izlenen[st.id] = k;
+    F.onSnapshot(stuRef(AYAR.sinif, k), s => { if (s.exists() && s.data().cit) { window.__koyCit[st.id] = s.data().cit; window.dispatchEvent(new Event('koycit')); } }, () => {});
+}
+function kir(cit) { const mx = Math.max(...cit), a = cit.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), i = a[rnd(0, a.length - 1)]; cit[i] = Math.max(0, cit[i] - COZ); }
+function onar(cit) { const mn = Math.min(...cit); if (mn >= 10) return; const i = cit.indexOf(mn); cit[i] = Math.min(10, cit[i] + COZ); }
+window.koySync = function () {
+    clearTimeout(syncT);
+    syncT = setTimeout(async () => {
+        try {
+            if (!F.auth.currentUser) return;
+            await ayar(); if (!AYAR.sinif) return;
+            const yeniGun = AYAR.gunId !== gunId(), hid = window.__koyOgrenci((window.__koyStudents || [{}])[0] || {}).haftaId, yeniHafta = !!hid && AYAR.haftaId !== hid;
+            for (const st of (window.__koyStudents || [])) {
+                const k = AYAR.kodlar[st.id]; if (!k) continue;
+                const d = veri(st, yeniHafta), n = (window.__koyOgrenci(st).olumsuz) || 0, anahtar = JSON.stringify(d) + '|' + n;
+                izle(st);
+                if (!yeniGun && !yeniHafta && lastSent[k] === anahtar) continue;
+                let yaz = (yeniGun || yeniHafta) ? { ...d, harcanan: 0, yem: 0, su: 0 } : d;
+                if (yeniGun || yeniHafta || negCache[k] !== n) {   // olumsuz davranış sayısı değişti: çitleri güncelle
+                    const s = await F.getDoc(stuRef(AYAR.sinif, k)), dd = s.exists() ? s.data() : {};
+                    const eski = s.exists() && dd.v !== 2;   // eski sürümde (zayıf çitle) oluşmuş kayıt: bir kez sağlam çite çevrilir
+                    let uyg = (!yeniGun && !yeniHafta && !eski && dd.gunId === gunId()) ? (dd.olumsuz || 0) : 0, cit = (yeniHafta || eski) ? [10, 10, 10, 10, 10] : (dd.cit || [10, 10, 10, 10, 10]).slice();   // Pazartesi: çitler başa döner
+                    while (uyg < n) { kir(cit); uyg++; }
+                    while (uyg > n) { onar(cit); uyg--; }
+                    yaz = { ...yaz, cit, olumsuz: uyg, v: 2 }; negCache[k] = n;
+                }
+                await F.setDoc(stuRef(AYAR.sinif, k), yaz, { merge: true });
+                lastSent[k] = anahtar;
+            }
+            if (yeniGun || yeniHafta) { AYAR.gunId = gunId(); if (hid) AYAR.haftaId = hid; await ayarKaydet(); }
+        } catch (e) { console.warn('Köy senkron hatası', e); }
+    }, 2500);
+};
+window.koyKurtVurdu = async function (sid) {
+    try {
+        sid = String(sid); await ayar(); const k = AYAR.kodlar[sid]; if (!AYAR.sinif || !k) return;
+        const r = stuRef(AYAR.sinif, k), s = await F.getDoc(r); if (!s.exists()) return;
+        const cit = (s.data().cit || [10, 10, 10, 10, 10]).slice();
+        const idx = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, KURT_PARCA);
+        idx.forEach(i => { cit[i] = Math.max(KURT_MIN_CAN, cit[i] - rnd(KURT_HASAR[0], KURT_HASAR[1])); });
+        await F.setDoc(r, { cit }, { merge: true });
+    } catch (e) { console.warn('Kurt hasarı yazılamadı', e); }
+};
+// ---------- Pencere ----------
+const css = `<style id="koy-css">#koy-ov{position:fixed;inset:0;z-index:100000;background:rgba(15,76,92,.55);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,sans-serif}
+#koy-box{background:#fffdf7;border-radius:24px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:20px;color:#0f4c5c}
+#koy-box h2{margin:0 0 6px;font-size:24px;font-weight:800}#koy-box p{margin:6px 0;font-weight:600;font-size:14px}
+#koy-box button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;color:#fff;background:#4f9d3a;cursor:pointer;margin:4px 4px 4px 0;font-size:14px}
+#koy-box button.g{background:#64748b}#koy-box button.b{background:#2a8fd6}#koy-box button.o{background:#d9771a}
+#koy-box input[type=number]{width:90px;padding:10px;font-size:20px;font-weight:800;border:2px solid #cfe3d2;border-radius:10px}
+.koy-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:12px 0}
+.koy-card{border:2px dashed #94a3b8;border-radius:12px;padding:8px 10px;text-align:center;break-inside:avoid}.koy-card b{display:block;font-size:24px;letter-spacing:3px;color:#1d6fa5}
+.koy-card small{font-weight:800}.koy-card u{display:block;font-size:11px;text-decoration:none;color:#64748b;cursor:pointer;margin-top:2px}
+.koy-link{background:#f3ecff;border-radius:12px;padding:10px;word-break:break-all;font-weight:800;color:#5b21b6;font-size:14px}
+@media print{body>*:not(#koy-ov){display:none!important}#koy-ov{position:static!important;background:#fff!important;padding:0!important}#koy-box{max-height:none!important;overflow:visible!important}.koy-np{display:none!important}.koy-card u{display:none}}</style>`;
+function kapat() { const o = document.getElementById('koy-ov'); if (o) o.remove(); }
+function goster(html) {
+    let o = document.getElementById('koy-ov');
+    if (!o) { document.head.insertAdjacentHTML('beforeend', document.getElementById('koy-css') ? '' : css); o = document.createElement('div'); o.id = 'koy-ov'; o.innerHTML = '<div id="koy-box"></div>'; document.body.appendChild(o); }
+    document.getElementById('koy-box').innerHTML = html;
+}
+const liste = () => window.__koyStudents || [];
+function ekranBaslangic() {
+    const n = liste().length;
+    goster(`<h2>🏡 Yumurta Köyü kodları</h2><p>Her öğrenciye kendi yumurtasını açan 6 haneli özel bir kod üretilir.</p><p>Sınıfınız kaç kişi?</p><input type="number" id="koy-n" min="1" value="${n}"> <p id="koy-w" style="color:#b8433a"></p><button id="koy-uret">Kodları üret</button><button class="g" id="koy-kapat">Kapat</button>`);
+    document.getElementById('koy-kapat').onclick = kapat;
+    document.getElementById('koy-uret').onclick = async () => {
+        const v = parseInt(document.getElementById('koy-n').value, 10);
+        if (!n) { document.getElementById('koy-w').textContent = 'Listede öğrenci yok. Önce öğrenci listesini gir.'; return; }
+        if (v !== n && !confirm(`Listede ${n} öğrenci var, sen ${v} yazdın. ${n} öğrenci için kod üretilsin mi?`)) return;
+        await uretEksik(); ekranKodlar();
+    };
+}
+async function uretEksik() {
+    await ayar(); let yeni = [];
+    for (const st of liste()) if (!AYAR.kodlar[st.id]) { AYAR.kodlar[st.id] = yeniKod(); yeni.push(st); }
+    await ayarKaydet();
+    for (const st of yeni) await ilkYaz(st);
+}
+function satirlar() { return liste().map(st => ({ id: st.id, ad: st.name, kod: AYAR.kodlar[st.id] || '' })); }
+function ekranKodlar() {
+    const L = satirlar(), eksik = L.filter(x => !x.kod).length;
+    goster(`<h2>🏡 Yumurta Köyü kodları</h2><p class="koy-np">Bu listeyi sadece öğrencilere vermek için kullan, paylaşma.</p>
+    <div class="koy-cards">${L.map(x => `<div class="koy-card"><small>${esc(x.ad)}</small><b>${x.kod || '—'}</b>${x.kod ? `<u class="koy-np" data-y="${x.id}">kodu yenile</u>` : ''}</div>`).join('')}</div>
+    <div class="koy-np"><button class="b" id="koy-yaz">Yazdır / PDF kaydet</button><button class="b" id="koy-png">Kartları resim indir</button><button class="b" id="koy-csv">Excel (CSV) indir</button><button class="o" id="koy-cit">Çitleri tam sağlam yap</button>${eksik ? `<button class="o" id="koy-eks">Yeni öğrenciler için kod üret (${eksik})</button>` : ''}
+    <hr><h2 style="font-size:20px">Sınıf kodu ve link</h2>
+    ${AYAR.sinif ? `<p>Bu linki WhatsApp grubuna gönder. Öğrenciler sadece kendi kodlarını yazar.</p><div class="koy-link" id="koy-lnk">${esc(link())}</div><button id="koy-kop">Linki kopyala</button><button id="koy-wa">WhatsApp'ta paylaş</button><hr><h2 style="font-size:20px">Veli Günlük linki</h2><p>Velilere gönder. Veli öğrenci koduyla girer, çocuğunun günlük görevlerini onaylar. Görevleri tamamlayan çocuk ertesi gün köyde +2 puan hediye kazanır.</p><div class="koy-link">${esc(glink())}</div><button id="koy-gkop">Veli linkini kopyala</button><button id="koy-gwa">Velilere WhatsApp'ta paylaş</button><button class="b" id="koy-takip">Takip panelini aç</button>`
+        : `<p>Kodlar tamam olunca sınıf kodunu üret, link hazır olur.</p><button id="koy-sinif">Sınıf kodunu üret ve linki al</button>`}
+    <button class="g" id="koy-kapat">Kapat</button></div>`);
+    const q = id => document.getElementById(id);
+    q('koy-kapat').onclick = kapat; q('koy-yaz').onclick = () => window.print();
+    q('koy-png').onclick = () => png(L); q('koy-csv').onclick = () => csv(L);
+    if (q('koy-cit')) q('koy-cit').onclick = async () => {
+        if (!confirm('Tüm öğrencilerin çitleri 50/50 (tam sağlam) yapılacak. Devam?')) return;
+        for (const st of liste()) { const k = AYAR.kodlar[st.id]; if (!k || !AYAR.sinif) continue; const n = (window.__koyOgrenci(st).olumsuz) || 0;
+            await F.setDoc(stuRef(AYAR.sinif, k), { cit: [10, 10, 10, 10, 10], olumsuz: n, v: 2 }, { merge: true }); negCache[k] = n; }
+        alert('Çitler tam sağlam yapıldı.');
+    };
+    if (q('koy-eks')) q('koy-eks').onclick = async () => { await uretEksik(); ekranKodlar(); };
+    if (q('koy-sinif')) q('koy-sinif').onclick = async () => {
+        AYAR.sinif = yeniSinifKodu(); AYAR.gunId = gunId(); AYAR.haftaId = (window.__koyOgrenci(liste()[0] || {}).haftaId) || ''; await ayarKaydet();
+        for (const st of liste()) await ilkYaz(st); ekranKodlar();
+    };
+    if (q('koy-kop')) q('koy-kop').onclick = async () => { try { await navigator.clipboard.writeText(link()); q('koy-kop').textContent = 'Kopyalandı ✓'; } catch (e) { prompt('Linki kopyala:', link()); } };
+    if (q('koy-wa')) q('koy-wa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Yumurta Köyü: yumurtana bakmak için bu linke gir, öğretmenin verdiği 6 haneli kodunu yaz 🥚\n' + link()), '_blank');
+    if (q('koy-gkop')) q('koy-gkop').onclick = async () => { try { await navigator.clipboard.writeText(glink()); q('koy-gkop').textContent = 'Kopyalandı ✓'; } catch (e) { prompt('Linki kopyala:', glink()); } };
+    if (q('koy-gwa')) q('koy-gwa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('Sevgili veli, çocuğunuzun günlük görevlerini (kitap, ödev, işler, dijital süre, düzen) bu uygulamadan kolayca işaretleyebilirsiniz. Öğretmeninizin verdiği 6 haneli öğrenci kodunu yazarak girin. Bu bilgileri sadece öğretmen ve aile görür.\n' + glink()), '_blank');
+    if (q('koy-takip')) q('koy-takip').onclick = () => window.open('/takip/', '_blank');
+    document.querySelectorAll('[data-y]').forEach(u => u.onclick = () => yenile(u.dataset.y));
+}
+async function yenile(id) {
+    if (!confirm('Bu öğrencinin kodu değişecek, eski kod çalışmaz. Devam?')) return;
+    const eski = AYAR.kodlar[id], yeni = yeniKod(), st = liste().find(x => String(x.id) === String(id));
+    if (AYAR.sinif && eski) {
+        const s = await F.getDoc(stuRef(AYAR.sinif, eski));
+        const d = s.exists() ? s.data() : { ...veri(st, true), harcanan: 0, yem: 0, su: 0, olumsuz: 0, v: 2, cit: [10, 10, 10, 10, 10] };
+        await F.setDoc(stuRef(AYAR.sinif, yeni), d); await F.deleteDoc(stuRef(AYAR.sinif, eski));
+    }
+    AYAR.kodlar[id] = yeni; await ayarKaydet(); ekranKodlar();
+}
+function indir(ad, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function csv(L) { indir('yumurta-koyu-kodlar.csv', new Blob(['\ufeffAd;Kod\n' + L.map(x => `"${x.ad.replace(/"/g, '""')}";${x.kod}`).join('\n')], { type: 'text/csv;charset=utf-8' })); }
+function png(L) {
+    const cw = 300, ch = 120, col = 3, rows = Math.ceil(L.length / col), c = document.createElement('canvas');
+    c.width = col * cw + 40; c.height = rows * ch + 90; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#0f4c5c'; x.font = 'bold 26px sans-serif'; x.fillText('Yumurta Köyü - Öğrenci Kodları', 20, 42);
+    L.forEach((s, i) => {
+        const px = 20 + (i % col) * cw, py = 66 + Math.floor(i / col) * ch;
+        x.setLineDash([6, 5]); x.strokeStyle = '#94a3b8'; x.lineWidth = 2; x.strokeRect(px + 4, py + 4, cw - 8, ch - 8); x.setLineDash([]);
+        x.textAlign = 'center'; x.fillStyle = '#0f4c5c'; x.font = 'bold 20px sans-serif'; x.fillText(s.ad.slice(0, 22), px + cw / 2, py + 38);
+        x.fillStyle = '#1d6fa5'; x.font = 'bold 38px monospace'; x.fillText(s.kod.split('').join(' '), px + cw / 2, py + 88); x.textAlign = 'left';
+    });
+    c.toBlob(b => indir('yumurta-koyu-kodlar.png', b));
+}
+window.koyAc = async function () {
+    try { if (!F.auth.currentUser) { alert('Önce giriş yapmalısın.'); return; } await ayar(); } catch (e) { alert('Köy ayarları yüklenemedi. İnternetini kontrol et.'); return; }
+    Object.keys(AYAR.kodlar).length ? ekranKodlar() : ekranBaslangic();
+};
     </script>
 </body>
 </html>

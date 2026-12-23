@@ -1,0 +1,84 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eef4ff"><title>Okulatte Takip</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{--ink:#16405a;--mut:#64839a;--g:#3f9d4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:Nunito,system-ui,sans-serif}
+html,body{margin:0;min-height:100%;background:linear-gradient(160deg,#e8f0ff,#fff6ea 70%) fixed;color:var(--ink)}
+.h{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
+#app{max-width:860px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 40px}
+.logo{font:600 26px Fredoka,Nunito,sans-serif;color:#1b3a8a}.logo b{color:var(--g);font-weight:600}
+.card{background:#fff;border-radius:24px;box-shadow:0 6px 20px rgba(30,60,120,.09);padding:16px 18px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.pnl{background:linear-gradient(135deg,#dbe9ff,#e8f1ff);border-radius:24px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.pnl h2{margin:0;font:600 22px Fredoka,Nunito,sans-serif}.pnl small{font-weight:800;color:var(--mut)}
+.dn{display:flex;align-items:center;gap:6px;background:#fff;border-radius:18px;padding:4px}.dn button{border:0;background:#eef4ff;border-radius:14px;width:44px;height:44px;font:600 22px Fredoka,sans-serif;color:var(--ink)}.dn span{font-weight:800;padding:0 10px;min-width:150px;text-align:center}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}.sum div{padding:6px}.sum b{display:block;font:600 36px Fredoka,sans-serif;line-height:1.1}.sum span{font-weight:800;font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.chips button{border:0;border-radius:20px;padding:10px 14px;font:800 14px Nunito,sans-serif;background:#eef2f7;color:var(--mut);min-height:44px}.chips button.on{background:#dff3e2;color:#256f2e}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;margin-bottom:8px;background:#fff;border:1.5px solid #eef2f6;width:100%;text-align:left;color:var(--ink);cursor:pointer;min-height:64px}
+.row.e{background:#fff3e8;border-color:#fde0c4}.row.k{background:#f4f6f9}
+.row .n{flex:1.2;font-weight:800;font-size:16px;min-width:0}.row .b{flex:1.4;height:9px;background:#e4ecea;border-radius:6px;overflow:hidden}.row .b i{display:block;height:100%;border-radius:6px}
+.row .p{width:52px;text-align:right;font-weight:800}.pill{border-radius:14px;padding:6px 12px;font-weight:800;font-size:13px;white-space:nowrap}.pill.t{background:#e4f6e6;color:#256f2e}.pill.e{background:#fde2e2;color:#c53030}.pill.k{background:#e6e9ee;color:#5b6b7c}
+.wk{display:flex;align-items:flex-end;justify-content:space-between;height:140px;gap:6px;margin-top:10px}.wk div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-weight:800;font-size:12px;color:var(--mut)}.wk i{display:block;width:70%;max-width:40px;border-radius:9px;background:#7fd08a;margin:4px 0}.wk i.n{background:#e1e9ee}
+.ov{position:fixed;inset:0;background:rgba(15,40,70,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:f .2s}@keyframes f{from{opacity:0}}
+.sh{background:#fffdf8;border-radius:28px 28px 0 0;padding:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.tk{display:flex;align-items:center;gap:12px;padding:10px 0;font-weight:800;border-bottom:1.5px solid #eef2f6}.tk i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800}
+input{width:100%;border:2px solid #cfe0d2;border-radius:14px;padding:14px;font:700 17px Nunito,sans-serif;margin:6px 0 12px}
+.btn{border:0;border-radius:16px;padding:14px 18px;font:600 18px Fredoka,Nunito,sans-serif;color:#fff;background:linear-gradient(180deg,#5cc062,#3a9446);box-shadow:0 4px 0 #2a7035;min-height:50px}.btn.g{background:#7d8fa3;box-shadow:0 4px 0 #5a6b7d}
+@media(max-width:560px){.row{flex-wrap:wrap}.row .b{order:5;flex-basis:100%}.dn span{min-width:110px}}
+</style></head><body><div id="app"></div><script type="module">
+const CFG={
+            apiKey: "AIzaSyCtf0tkc9e5ZLqPrq-XCemQux-Rfki1oMg",
+            authDomain: "okulmatik-686f5.firebaseapp.com",
+            projectId: "okulmatik-686f5",
+            storageBucket: "okulmatik-686f5.firebasestorage.app",
+            messagingSenderId: "148931990744",
+            appId: "1:148931990744:web:444e1d294d7440a225b3ad",
+            measurementId: "G-L4D7YQPH03"
+        },APP='okulmatik-super-app',DEMO=new URLSearchParams(location.search).has('demo');
+const GOREV=['Kitap okuma','Ders ve ödev','Günlük işler','Dijital süre','Düzenli olma'];
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],GN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],GK=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),key=s=>'d'+s.replace(/-/g,''),dt=s=>new Date(s+'T12:00:00'),add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i),TODAY=()=>iso(new Date());
+let K=null,gun=TODAY(),filt='h',det=null,state='yukleniyor',msg='',au=null,fb=null,user=null,sinif='';
+const rec=(o,g)=>(o.gunluk&&o.gunluk[key(g)]&&o.gunluk[key(g)].k)?o.gunluk[key(g)]:null;
+const pct=r=>Math.round(r.t.reduce((a,b)=>a+b,0)/5*100);
+const durum=(o,g)=>{const r=rec(o,g);return !r?'k':r.t.every(x=>x)?'t':'e'};
+function wkdays(g){const d=dt(g);d.setDate(d.getDate()-((d.getDay()+6)%7));const m=iso(d);return Array.from({length:7},(_,i)=>add(m,i))}
+function draw(){const a=$('app'),logo='<div class="logo">okulatte <b>Takip</b></div>';
+ if(state=='giris'){a.innerHTML=`<div class="card" style="max-width:420px;margin:40px auto">${logo}<p style="font-weight:700;color:var(--mut)">Öğretmen girişi</p><input id="em" type="email" placeholder="E-posta" autocomplete="username"><input id="pw" type="password" placeholder="Şifre" autocomplete="current-password"><button class="btn" id="gir" style="width:100%">Giriş</button><p style="color:#b8433a;font-weight:800">${esc(msg)}</p></div>`;$('gir').onclick=giris;return}
+ if(state=='yukleniyor'){a.innerHTML=`<div class="card" style="text-align:center;margin-top:60px;font-weight:800">Yükleniyor…</div>`;return}
+ if(state=='bos'){a.innerHTML=`<div class="card" style="margin-top:40px">${logo}<p style="font-weight:700;line-height:1.5">${esc(msg)}</p><a class="btn" href="../" style="display:inline-block;text-decoration:none">Ana siteye dön</a></div>`;return}
+ const L=K.ogr,d=dt(gun),st=L.map(o=>({o,d:durum(o,gun)})),c={t:0,e:0,k:0};st.forEach(x=>c[x.d]++);
+ const liste=st.filter(x=>filt=='h'||x.d==filt).sort((x,y)=>x.o.ad.localeCompare(y.o.ad,'tr'));
+ const wd=wkdays(gun),wp=wd.map(g=>{const rs=L.map(o=>rec(o,g)).filter(Boolean);return rs.length?{p:Math.round(rs.reduce((s,r)=>s+pct(r),0)/rs.length),n:rs.length}:null}),wv=wp.filter(Boolean),wo=wv.length?Math.round(wv.reduce((s,x)=>s+x.p,0)/wv.length):0;
+ a.innerHTML=`<div class="top">${logo}<div style="display:flex;gap:8px"><button class="btn g" id="yen" style="padding:10px 14px;font-size:16px">Yenile</button><a class="btn g" href="../" style="padding:12px 14px;font-size:16px;text-decoration:none">Ana site</a></div></div>
+ <div class="pnl"><div><small>Öğretmen Paneli</small><h2>Günlük Takip</h2></div><div class="dn"><button id="on">‹</button><span>${d.getDate()} ${AY[d.getMonth()]} ${GN[d.getDay()]}</span><button id="sn" ${gun>=TODAY()?'disabled style="opacity:.35"':''}>›</button></div></div>
+ <div class="card"><div style="font:600 19px Fredoka,Nunito,sans-serif;margin-bottom:6px">Bugünkü Genel Durum</div><div class="sum"><div><b style="color:#3f9d4a">${c.t}</b><span style="color:#3f9d4a">Tamamlandı</span></div><div><b style="color:#e8821a">${c.e}</b><span style="color:#e8821a">Eksik</span></div><div><b style="color:#6b7b8c">${c.k}</b><span style="color:#6b7b8c">Kayıt Yok</span></div></div></div>
+ <div class="card"><div style="font:600 19px Fredoka,Nunito,sans-serif">Öğrenci Listesi</div><div class="chips">${[['h','Hepsi ('+L.length+')'],['e','Eksik ('+c.e+')'],['k','Kayıt Yok ('+c.k+')'],['t','Tamamlandı ('+c.t+')']].map(x=>`<button class="${filt==x[0]?'on':''}" data-f="${x[0]}">${x[1]}</button>`).join('')}</div>
+ ${liste.map(({o,d:s})=>{const r=rec(o,gun),p=r?pct(r):0;return `<button class="row ${s=='e'?'e':s=='k'?'k':''}" data-o="${esc(o.kod)}"><div class="n">${esc(o.ad)}</div><div class="b"><i style="width:${p}%;background:${p==100?'#3f9d4a':'#f0a030'}"></i></div><div class="p">${r?'%'+p:'—'}</div><span class="pill ${s}">${s=='t'?'Tamamlandı':s=='e'?'Eksik Var':'Kayıt Yok'}</span></button>`}).join('')||'<p style="font-weight:700;color:var(--mut)">Bu filtrede öğrenci yok.</p>'}</div>
+ <div class="card" style="background:#f3edff"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font:600 19px Fredoka,Nunito,sans-serif">Sınıfın Haftalık Başarısı</div><div class="h" style="font-size:34px;color:#6b46c1">%${wo}</div></div>
+ <div class="wk">${wd.map((g,i)=>{const x=wp[i];return `<div><span style="font-size:11px">${x?x.n+' kayıt':''}</span><i class="${x?'':'n'}" style="height:${x?Math.max(10,x.p*.9):12}px"></i>${GK[i]}</div>`}).join('')}</div></div>
+ ${det?detay():''}`;
+ $('yen').onclick=yukle;$('on').onclick=()=>{gun=add(gun,-1);draw()};$('sn').onclick=()=>{if(gun<TODAY()){gun=add(gun,1);draw()}};
+ a.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;draw()});a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{det=b.dataset.o;draw()});
+ if($('kap'))$('kap').onclick=()=>{det=null;draw()};if($('ov'))$('ov').onclick=e=>{if(e.target.id=='ov'){det=null;draw()}}}
+function detay(){const o=K.ogr.find(x=>x.kod==det),r=rec(o,gun),wd=wkdays(gun);
+ return `<div class="ov" id="ov"><div class="sh"><div style="display:flex;justify-content:space-between;align-items:center"><div class="h" style="font-size:26px">${esc(o.ad)}</div><button class="btn g" id="kap" style="padding:8px 14px;font-size:16px">Kapat</button></div>
+ <p style="font-weight:800;color:var(--mut);margin:4px 0">${dt(gun).getDate()} ${AY[dt(gun).getMonth()]} ${GN[dt(gun).getDay()]}</p>
+ ${r?GOREV.map((g,i)=>`<div class="tk"><i style="background:${r.t[i]?'#3f9d4a':'#c9d3de'}">${r.t[i]?'✓':'–'}</i>${g}</div>`).join(''):'<p style="font-weight:800;color:#5b6b7c;background:#eef1f5;border-radius:14px;padding:14px">Bu gün için veli kaydı yok.</p>'}
+ <div style="font-weight:800;margin-top:14px">Bu hafta</div><div class="wk" style="height:100px">${wd.map((g,i)=>{const x=rec(o,g);return `<div><i class="${x?'':'n'}" style="height:${x?Math.max(10,pct(x)*.65):12}px"></i>${GK[i]}</div>`}).join('')}</div></div></div>`}
+async function giris(){msg='';try{await fb.signInWithEmailAndPassword(au,$('em').value.trim(),$('pw').value)}catch(e){msg='E-posta ya da şifre hatalı.';draw()}}
+async function yukle(){state='yukleniyor';draw();
+ if(DEMO){const ad=['Ayşe Yılmaz','Mehmet Kaya','Zeynep Demir','Ali Can','Defne Şahin','Ece Arslan','Kerem Aydın','Elif Koç','Can Öz','Selin Acar','Emir Çelik','Nehir Aksoy'],t=TODAY();
+  K={ogr:ad.map((a,i)=>{const g={};for(let n=0;n<7;n++){if((i+n)%5==4)continue;const x=add(t,-n);g[key(x)]={k:1,t:[1,1,1,(i+n)%4?1:0,(i*n)%3?1:0].map((v,j)=>(i%4==1&&j>1)?0:v)}}if(i==9)for(const k in g)delete g[k];return{ad:a,kod:'1000'+pad(i),gunluk:g}})};state='ok';return draw()}
+ try{const f=fb,db=f.db,ay=await f.getDoc(f.doc(db,'artifacts',APP,'users',user.uid,'koyKodlari','ayar'));
+  if(!ay.exists()||!ay.data().sinif){msg="Önce ana sitede Yumurta Evrim Bahçesi > Köy Kodları'ndan öğrenci kodlarını ve sınıf kodunu üret. Takip paneli o kodlarla çalışır.";state='bos';return draw()}
+  sinif=ay.data().sinif;const kodlar=Object.values(ay.data().kodlar||{});
+  const ds=await Promise.all(kodlar.map(k=>f.getDoc(f.doc(db,'koy_siniflar',sinif,'ogrenciler',k)).then(s=>s.exists()?{ad:s.data().ad||'?',kod:k,gunluk:s.data().gunluk||{}}:null).catch(()=>null)));
+  K={ogr:ds.filter(Boolean)};state='ok';draw()}catch(e){msg='Veriler okunamadı. İnternetini ve giriş durumunu kontrol et.';state='bos';draw()}}
+(async()=>{if(DEMO){return yukle()}
+ try{const m=await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),f=await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js'),a=await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+  const app=m.getApps().length?m.getApp():m.initializeApp(CFG);au=a.getAuth(app);fb={signInWithEmailAndPassword:a.signInWithEmailAndPassword,getDoc:f.getDoc,doc:f.doc,db:f.getFirestore(app)};
+  a.onAuthStateChanged(au,u=>{if(u&&!u.isAnonymous){user=u;yukle()}else{user=null;state='giris';draw()}})}catch(e){msg='Bağlanılamadı.';state='bos';draw()}})();
+</script></body></html>
